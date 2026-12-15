@@ -1,12 +1,13 @@
 import { Link } from 'react-router';
 import { useMe } from '../auth/useAuth';
-import { useDueCount } from '../review/useReview';
+import { useTodaySummary } from '../review/useReview';
 import Loader from '../components/Loader';
 import { usePageTitle } from '../lib/usePageTitle';
 
 export default function DashboardPage() {
   const { data: user } = useMe();
-  const { data: dueCount } = useDueCount();
+  const { data: today } = useTodaySummary();
+  const dueCount = today?.dueCount;
   usePageTitle('Dashboard');
 
   return (
@@ -20,6 +21,8 @@ export default function DashboardPage() {
           {dueCount} {dueCount === 1 ? 'card is' : 'cards are'} ready for practice today. Cards you
           know well come back less often.
         </p>
+      ) : today?.doneToday ? (
+        <p className="mt-3 text-lg text-ink-muted">You're done with today's practice. Nice work.</p>
       ) : (
         <p className="mt-3 text-lg text-ink-muted">
           Nothing due today. Write a note and turn the key points into cards.

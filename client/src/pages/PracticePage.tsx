@@ -10,6 +10,7 @@ import {
   formatInterval,
   useRateCard,
   useReviewSession,
+  useTodaySummary,
   type QueueCard,
   type Rating,
 } from '../review/useReview';
@@ -23,24 +24,71 @@ const RATINGS: { rating: Rating; label: string; key: string }[] = [
 ];
 
 export default function PracticePage() {
-  const session = useReviewSession();
+  // 0 is today's set; each "Practise 10 more" starts the next round
+  const [round, setRound] = useState(0);
+  const session = useReviewSession(round);
   usePageTitle('Practice');
 
   if (session.isPending) return <Loader label="Getting your cards ready" />;
   if (session.isError) return <p className="text-rust">{session.error.message}</p>;
 
-  if (session.data.cards.length === 0) {
-    return (
+  const practiseMore = () => setRound((r) => r + 1);
+  const { cards, doneToday, moreAvailable } = session.data;
+
+  if (cards.length === 0) {
+    return doneToday > 0 || moreAvailable ? (
+      <DoneForToday doneCount={0} onMore={practiseMore} />
+    ) : (
       <EmptyState>
         Nothing due right now. New cards show up here as soon as you add them.
       </EmptyState>
     );
   }
 
-  return <PracticeSession initialCards={session.data.cards} />;
+  return <PracticeSession key={round} initialCards={cards} onMore={practiseMore} />;
 }
 
-function PracticeSession({ initialCards }: { initialCards: QueueCard[] }) {
+function DoneForToday({ doneCount, onMore }: { doneCount: number; onMore: () => void }) {
+  const summary = useTodaySummary();
+
+  return (
+    <div className="mx-auto max-w-xl text-center">
+      <Sprout className="mx-auto h-20 w-20" />
+      <h1 className="mt-6 text-3xl sm:text-4xl">All done for today</h1>
+      <p className="mt-3 text-ink-muted">
+        {doneCount > 0 && `You went through ${doneCount} ${doneCount === 1 ? 'card' : 'cards'}. `}
+        {summary.data?.moreAvailable
+          ? 'The rest will come in small sets over the next few days.'
+          : 'See you tomorrow.'}
+      </p>
+      <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <Link
+          to="/"
+          className="rounded-lg bg-moss px-5 py-3 font-medium text-white hover:bg-moss-dark"
+        >
+          Back to dashboard
+        </Link>
+        {summary.data?.moreAvailable && (
+          <button
+            type="button"
+            onClick={onMore}
+            className="rounded-lg border border-edge px-5 py-3 font-medium hover:bg-moss-50"
+          >
+            Practise 10 more
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function PracticeSession({
+  initialCards,
+  onMore,
+}: {
+  initialCards: QueueCard[];
+  onMore: () => void;
+}) {
   const queryClient = useQueryClient();
   const rateCard = useRateCard();
   const [queue, setQueue] = useState(initialCards);
@@ -84,23 +132,7 @@ function PracticeSession({ initialCards }: { initialCards: QueueCard[] }) {
     if (!card) queryClient.invalidateQueries({ queryKey: ['review', 'count'] });
   }, [card, queryClient]);
 
-  if (!card) {
-    return (
-      <div className="mx-auto max-w-xl text-center">
-        <Sprout className="mx-auto h-20 w-20" />
-        <h1 className="mt-6 text-3xl sm:text-4xl">All done for today</h1>
-        <p className="mt-3 text-ink-muted">
-          You went through {doneCount} {doneCount === 1 ? 'card' : 'cards'}. See you tomorrow.
-        </p>
-        <Link
-          to="/"
-          className="mt-8 inline-block rounded-lg bg-moss px-5 py-3 font-medium text-white hover:bg-moss-dark"
-        >
-          Back to dashboard
-        </Link>
-      </div>
-    );
-  }
+  if (!card) return <DoneForToday doneCount={doneCount} onMore={onMore} />;
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -108,8 +140,9 @@ function PracticeSession({ initialCards }: { initialCards: QueueCard[] }) {
         <div className="mb-6 rounded-2xl bg-blush-50 p-5">
           <h2 className="font-semibold">How practice works</h2>
           <p className="mt-2 text-ink-muted">
-            Read the question and answer it in your head. Show the answer, then rate how well you
-            knew it. Cards you know well come back after longer gaps; ones you miss come back soon.
+            Each day you get a small set of up to 20 cards. Read the question and answer it in your
+            head, then show the answer and rate how well you knew it. Cards you know well come back
+            after longer gaps; ones you miss come back soon.
           </p>
           <button
             type="button"

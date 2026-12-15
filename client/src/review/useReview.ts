@@ -12,24 +12,38 @@ export type QueueCard = {
   nextIntervals: Record<Rating, number> | null;
 };
 
-type Queue = { dueCount: number; cards: QueueCard[] };
+type Queue = { dueCount: number; doneToday: number; moreAvailable: boolean; cards: QueueCard[] };
 
 const COUNT_KEY = ['review', 'count'];
-const fetchQueue = () => api<Queue>('/review/queue');
 
-export function useDueCount() {
+// "Today" is the user's local day, so the daily set resets at their midnight
+function fetchQueue(extraRound = false) {
+  const dayStart = new Date();
+  dayStart.setHours(0, 0, 0, 0);
+  const params = new URLSearchParams({ dayStart: dayStart.toISOString() });
+  if (extraRound) params.set('more', '1');
+  return api<Queue>(`/review/queue?${params}`);
+}
+
+function useToday<T>(select: (queue: Queue) => T) {
   return useQuery({
     queryKey: COUNT_KEY,
-    queryFn: fetchQueue,
-    select: (queue) => queue.dueCount,
+    queryFn: () => fetchQueue(),
+    select,
     staleTime: 60 * 1000,
   });
 }
 
-export function useReviewSession() {
+export const useDueCount = () => useToday((queue) => queue.dueCount);
+
+export const useTodaySummary = () =>
+  useToday(({ dueCount, doneToday, moreAvailable }) => ({ dueCount, doneToday, moreAvailable }));
+
+// round 0 is today's set; each later round is an optional extra 10
+export function useReviewSession(round: number) {
   return useQuery({
-    queryKey: ['review', 'session'],
-    queryFn: fetchQueue,
+    queryKey: ['review', 'session', round],
+    queryFn: () => fetchQueue(round > 0),
     staleTime: 0,
     gcTime: 0,
     refetchOnWindowFocus: false,
