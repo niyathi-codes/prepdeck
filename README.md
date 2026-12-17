@@ -1,6 +1,6 @@
 # PrepDeck
 
-![CI](https://github.com/niyathi-tech/prepdeck/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/niyathi-codes/prepdeck/actions/workflows/ci.yml/badge.svg)
 
 An interview-prep notebook. Write notes by topic, turn the key points into flashcards, and review them on a spaced-repetition schedule that adapts to how well you remember each card.
 
@@ -80,7 +80,7 @@ Ease never goes below 1.3. Answering Good every time gives 1 → 3 → 8 → 20 
 You need Node 22+ and a free [Neon](https://neon.com) database.
 
 ```bash
-git clone https://github.com/niyathi-tech/prepdeck.git
+git clone https://github.com/niyathi-codes/prepdeck.git
 cd prepdeck
 npm install
 
